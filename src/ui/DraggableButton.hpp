@@ -35,7 +35,7 @@ protected:
         this->ignoreAnchorPointForPosition(false);
         this->setAnchorPoint({0.5f, 0.5f});
         this->setContentSize(size);
-        this->setTouchMode(kCCTouchOneByOne);
+        this->setTouchMode(kCCTouchesOneByOne);
         this->setTouchEnabled(true);
 
         // Внешняя рамка
