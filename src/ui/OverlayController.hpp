@@ -20,7 +20,6 @@ protected:
 
         auto win = CCDirector::sharedDirector()->getWinSize();
 
-        // Плавающая кнопка открытия/сворачивания меню
         m_menuBtn = DraggableButton::create(
             "FM",
             {36.f, 36.f},
@@ -30,7 +29,6 @@ protected:
         );
         this->addChild(m_menuBtn, 10);
 
-        // Кнопка быстрого включения/выключения спидхака на экране
         m_shBtn = DraggableButton::create(
             "SH",
             {36.f, 28.f},
@@ -43,7 +41,6 @@ protected:
         );
         this->addChild(m_shBtn, 10);
 
-        // Само меню
         m_menuOverlay = ModMenuOverlay::create([this]() { this->setMenuOpen(false); });
         m_menuOverlay->setVisible(false);
         this->addChild(m_menuOverlay, 20);
@@ -74,9 +71,14 @@ public:
 
     void setMenuOpen(bool open) {
         m_menuOpen = open;
+        ModState::get().menuOpen = open;
         if (m_menuOverlay) {
             m_menuOverlay->setVisible(open);
-            if (open) m_menuOverlay->onShow();
+            if (open) {
+                m_menuOverlay->onShow();
+            } else {
+                m_menuOverlay->onHide();
+            }
         }
     }
 
@@ -85,27 +87,3 @@ public:
     }
 
     void syncVisuals() {
-        auto& st = ModState::get();
-        if (m_shBtn) {
-            m_shBtn->setVisualActive(st.speedhackEnabled);
-            m_shBtn->setVisible(st.showSpeedhackButton);
-        }
-        if (m_menuOverlay) {
-            m_menuOverlay->refreshUI();
-        }
-    }
-
-    void update(float dt) override {
-        auto* pl = PlayLayer::get();
-        bool levelPlaying = (pl != nullptr) && !pl->m_isPaused && !pl->m_hasCompletedLevel;
-
-        // Кнопка меню скрывается, когда проигрывается уровень (и появляется на паузе/в меню)
-        if (m_menuBtn) {
-            m_menuBtn->setVisible(!levelPlaying && !m_menuOpen);
-        }
-
-        if (m_shBtn) {
-            m_shBtn->setVisible(ModState::get().showSpeedhackButton && !m_menuOpen);
-        }
-    }
-};
