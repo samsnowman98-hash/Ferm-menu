@@ -133,7 +133,7 @@ protected:
         m_onCollapse = std::move(onCollapse);
         auto win = CCDirector::sharedDirector()->getWinSize();
 
-        this->setTouchMode(kCCTouchOneByOne);
+        this->setTouchMode(kCCTouchesOneByOne);
         this->setTouchEnabled(true);
 
         // Затемнение фона
