@@ -18,9 +18,11 @@ protected:
     CCNode* m_tabContents[3] = {nullptr, nullptr, nullptr};
     CCLayerGradient* m_tabBgs[3] = {nullptr, nullptr, nullptr};
 
-    // Элементы управления для синхронизации
     CCLabelBMFont* m_shToggleLabel = nullptr;
     CCLayerGradient* m_shToggleBg = nullptr;
+
+    CCLabelBMFont* m_shOnlyGameLabel = nullptr;
+    CCLayerGradient* m_shOnlyGameBg = nullptr;
 
     CCLabelBMFont* m_shMusicLabel = nullptr;
     CCLayerGradient* m_shMusicBg = nullptr;
@@ -32,6 +34,7 @@ protected:
     CCLayerGradient* m_rotFixBg = nullptr;
 
     CCTextInputNode* m_speedInput = nullptr;
+    CCNode* m_inputHitBox = nullptr;
     bool m_updatingInput = false;
 
     std::function<void()> m_onCollapse;
@@ -109,7 +112,7 @@ protected:
             ccc4(232, 236, 242, 230),
             {0.f, -1.f}
         );
-        card->setContentSize({308.f, 30.f});
+        card->setContentSize({308.f, 28.f});
         card->ignoreAnchorPointForPosition(false);
         card->setAnchorPoint({0.5f, 0.5f});
         card->setPosition({170.f, y});
@@ -118,11 +121,11 @@ protected:
         auto* lbl = CCLabelBMFont::create(title.c_str(), "bigFont.fnt");
         lbl->setColor(ccc3(48, 54, 64));
         lbl->setAnchorPoint({0.f, 0.5f});
-        lbl->setScale(0.36f);
+        lbl->setScale(0.35f);
         lbl->setPosition({26.f, y});
         parent->addChild(lbl);
 
-        auto* btn = makePillButton("OFF", {54.f, 22.f}, selector, outBg, outLabel);
+        auto* btn = makePillButton("OFF", {54.f, 21.f}, selector, outBg, outLabel);
         btn->setPosition({288.f, y});
         menu->addChild(btn);
     }
@@ -134,13 +137,13 @@ protected:
         auto win = CCDirector::sharedDirector()->getWinSize();
 
         this->setTouchMode(kCCTouchesOneByOne);
+        this->setTouchPriority(-500);
         this->setTouchEnabled(true);
 
-        // Затемнение фона
         auto* dim = CCLayerColor::create(ccc4(18, 22, 28, 135), win.width, win.height);
         this->addChild(dim);
 
-        const CCSize panelSize = {340.f, 236.f};
+        const CCSize panelSize = {340.f, 268.f};
         m_panel = CCNode::create();
         m_panel->setContentSize(panelSize);
         m_panel->ignoreAnchorPointForPosition(false);
@@ -148,14 +151,12 @@ protected:
         m_panel->setPosition(win / 2);
         this->addChild(m_panel);
 
-        // Внешняя рамка окна
         auto* outerBorder = CCLayerColor::create(ccc4(148, 156, 170, 255), panelSize.width + 4.f, panelSize.height + 4.f);
         outerBorder->ignoreAnchorPointForPosition(false);
         outerBorder->setAnchorPoint({0.5f, 0.5f});
         outerBorder->setPosition(panelSize / 2);
         m_panel->addChild(outerBorder);
 
-        // Основной бело-серый градиент
         auto* bg = CCLayerGradient::create(
             ccc4(246, 248, 251, 255),
             ccc4(204, 210, 220, 255),
@@ -167,7 +168,6 @@ protected:
         bg->setPosition(panelSize / 2);
         m_panel->addChild(bg);
 
-        // Шапка
         auto* header = CCLayerGradient::create(
             ccc4(232, 236, 243, 255),
             ccc4(206, 212, 222, 255),
@@ -188,14 +188,13 @@ protected:
 
         auto* topMenu = CCMenu::create();
         topMenu->setPosition({0.f, 0.f});
+        topMenu->setTouchPriority(-501);
         m_panel->addChild(topMenu, 5);
 
-        // Кнопка сворачивания
         auto* collapseBtn = makePillButton("-", {26.f, 22.f}, menu_selector(ModMenuOverlay::onCollapsePressed));
         collapseBtn->setPosition({panelSize.width - 22.f, panelSize.height - 17.f});
         topMenu->addChild(collapseBtn);
 
-        // Вкладки
         const char* tabNames[3] = {"Speedhack", "Gameplay", "Bot"};
         for (int i = 0; i < 3; ++i) {
             auto* tabBtn = makePillButton(
@@ -227,44 +226,46 @@ protected:
         auto* root = m_tabContents[0];
         auto* menu = CCMenu::create();
         menu->setPosition({0.f, 0.f});
+        menu->setTouchPriority(-501);
         root->addChild(menu, 3);
 
-        // Вкл/выкл спидхак
-        addToggleRow(root, menu, 146.f, "Speedhack", menu_selector(ModMenuOverlay::onToggleSpeedhack), &m_shToggleBg, &m_shToggleLabel);
+        // 1. Вкл/выкл спидхак
+        addToggleRow(root, menu, 180.f, "Speedhack", menu_selector(ModMenuOverlay::onToggleSpeedhack), &m_shToggleBg, &m_shToggleLabel);
 
-        // Поле ввода скорости
+        // 2. Поле ввода скорости
         auto* inputCard = CCLayerGradient::create(
             ccc4(250, 251, 253, 230),
             ccc4(232, 236, 242, 230),
             {0.f, -1.f}
         );
-        inputCard->setContentSize({308.f, 34.f});
+        inputCard->setContentSize({308.f, 32.f});
         inputCard->ignoreAnchorPointForPosition(false);
         inputCard->setAnchorPoint({0.5f, 0.5f});
-        inputCard->setPosition({170.f, 108.f});
+        inputCard->setPosition({170.f, 144.f});
         root->addChild(inputCard);
 
         auto* speedLbl = CCLabelBMFont::create("Speed:", "bigFont.fnt");
         speedLbl->setColor(ccc3(48, 54, 64));
         speedLbl->setAnchorPoint({0.f, 0.5f});
-        speedLbl->setScale(0.36f);
-        speedLbl->setPosition({26.f, 108.f});
+        speedLbl->setScale(0.35f);
+        speedLbl->setPosition({26.f, 144.f});
         root->addChild(speedLbl);
 
         auto* boxBorder = CCLayerColor::create(ccc4(150, 158, 172, 255), 86.f, 24.f);
         boxBorder->ignoreAnchorPointForPosition(false);
         boxBorder->setAnchorPoint({0.5f, 0.5f});
-        boxBorder->setPosition({134.f, 108.f});
+        boxBorder->setPosition({134.f, 144.f});
         root->addChild(boxBorder);
+        m_inputHitBox = boxBorder;
 
         auto* boxBg = CCLayerColor::create(ccc4(255, 255, 255, 255), 84.f, 22.f);
         boxBg->ignoreAnchorPointForPosition(false);
         boxBg->setAnchorPoint({0.5f, 0.5f});
-        boxBg->setPosition({134.f, 108.f});
+        boxBg->setPosition({134.f, 144.f});
         root->addChild(boxBg);
 
         m_speedInput = CCTextInputNode::create(80.f, 22.f, "1.000", "bigFont.fnt");
-        m_speedInput->setPosition({134.f, 108.f});
+        m_speedInput->setPosition({134.f, 144.f});
         m_speedInput->setAllowedChars("0123456789.");
         m_speedInput->setMaxLabelLength(6);
         m_speedInput->setMaxLabelScale(0.42f);
@@ -275,40 +276,43 @@ protected:
         }
         root->addChild(m_speedInput, 4);
 
-        // Быстрые пресеты скорости
         const char* presets[3] = {"0.25", "0.50", "1.00"};
         const int presetTags[3] = {250, 500, 1000};
         for (int i = 0; i < 3; ++i) {
-            auto* pBtn = makePillButton(presets[i], {38.f, 22.f}, menu_selector(ModMenuOverlay::onSpeedPreset));
+            auto* pBtn = makePillButton(presets[i], {38.f, 21.f}, menu_selector(ModMenuOverlay::onSpeedPreset));
             pBtn->setTag(presetTags[i]);
-            pBtn->setPosition({206.f + i * 44.f, 108.f});
+            pBtn->setPosition({206.f + i * 44.f, 144.f});
             menu->addChild(pBtn);
         }
 
-        // Замедление музыки
-        addToggleRow(root, menu, 68.f, "Music Pitch Sync", menu_selector(ModMenuOverlay::onToggleMusic), &m_shMusicBg, &m_shMusicLabel);
+        // 3. Only Game (только геймплей / вся GD)
+        addToggleRow(root, menu, 108.f, "Only Game", menu_selector(ModMenuOverlay::onToggleOnlyGame), &m_shOnlyGameBg, &m_shOnlyGameLabel);
 
-        // Кнопка SH на экране
-        addToggleRow(root, menu, 32.f, "On-Screen SH Button", menu_selector(ModMenuOverlay::onToggleSHButton), &m_shBtnBg, &m_shBtnLabel);
+        // 4. Замедление музыки
+        addToggleRow(root, menu, 72.f, "Music Pitch Sync", menu_selector(ModMenuOverlay::onToggleMusic), &m_shMusicBg, &m_shMusicLabel);
+
+        // 5. Кнопка SH на экране
+        addToggleRow(root, menu, 36.f, "On-Screen SH Button", menu_selector(ModMenuOverlay::onToggleSHButton), &m_shBtnBg, &m_shBtnLabel);
     }
 
     void buildGameplayTab() {
         auto* root = m_tabContents[1];
         auto* menu = CCMenu::create();
         menu->setPosition({0.f, 0.f});
+        menu->setTouchPriority(-501);
         root->addChild(menu, 3);
 
-        addToggleRow(root, menu, 146.f, "Rotate Fix (Any TPS)", menu_selector(ModMenuOverlay::onToggleRotateFix), &m_rotFixBg, &m_rotFixLabel);
+        addToggleRow(root, menu, 180.f, "Rotate Fix (Any TPS)", menu_selector(ModMenuOverlay::onToggleRotateFix), &m_rotFixBg, &m_rotFixLabel);
 
         auto* desc = CCLabelBMFont::create(
-            "Fixes rotation for Wave, Ship,\nCube and Ball at any TPS/FPS.",
+            "Smooth native-like rotation for\nWave, Ship, Cube and Ball at any TPS.",
             "chatFont.fnt"
         );
         desc->setColor(ccc3(68, 76, 88));
         desc->setAlignment(kCCTextAlignmentLeft);
         desc->setAnchorPoint({0.f, 1.f});
         desc->setScale(0.75f);
-        desc->setPosition({24.f, 122.f});
+        desc->setPosition({24.f, 154.f});
         root->addChild(desc);
     }
 
@@ -318,18 +322,21 @@ protected:
         auto* title = CCLabelBMFont::create("GD Bot", "bigFont.fnt");
         title->setColor(ccc3(52, 60, 72));
         title->setScale(0.5f);
-        title->setPosition({170.f, 118.f});
+        title->setPosition({170.f, 134.f});
         root->addChild(title);
 
         auto* sub = CCLabelBMFont::create("Coming soon in next update", "chatFont.fnt");
         sub->setColor(ccc3(96, 104, 118));
         sub->setScale(0.8f);
-        sub->setPosition({170.f, 92.f});
+        sub->setPosition({170.f, 106.f});
         root->addChild(sub);
     }
 
     void selectTab(Tab tab) {
         m_currentTab = tab;
+        if (m_speedInput && tab != Tab::Speedhack) {
+            m_speedInput->onClickTrackNode(false);
+        }
         for (int i = 0; i < 3; ++i) {
             bool active = (static_cast<int>(tab) == i);
             m_tabContents[i]->setVisible(active);
@@ -346,6 +353,7 @@ protected:
     }
 
     void onCollapsePressed(CCObject*) {
+        if (m_speedInput) m_speedInput->onClickTrackNode(false);
         if (m_onCollapse) m_onCollapse();
     }
 
@@ -356,6 +364,11 @@ protected:
     void onToggleSpeedhack(CCObject*) {
         auto& st = ModState::get();
         st.setSpeedhackEnabled(!st.speedhackEnabled);
+    }
+
+    void onToggleOnlyGame(CCObject*) {
+        auto& st = ModState::get();
+        st.setSpeedhackOnlyGame(!st.speedhackOnlyGame);
     }
 
     void onToggleMusic(CCObject*) {
@@ -397,15 +410,19 @@ public:
         return nullptr;
     }
 
+    void registerWithTouchDispatcher() override {
+        CCDirector::sharedDirector()->getTouchDispatcher()->addTargetedDelegate(this, -500, true);
+    }
+
     void refreshUI() {
         auto& st = ModState::get();
         styleToggle(m_shToggleBg, m_shToggleLabel, st.speedhackEnabled);
+        styleToggle(m_shOnlyGameBg, m_shOnlyGameLabel, st.speedhackOnlyGame);
         styleToggle(m_shMusicBg, m_shMusicLabel, st.speedhackMusic);
         styleToggle(m_shBtnBg, m_shBtnLabel, st.showSpeedhackButton);
         styleToggle(m_rotFixBg, m_rotFixLabel, st.rotateFixEnabled);
 
         if (m_speedInput && !m_updatingInput) {
-            // Обновляем текст, только если поле сейчас не редактируется
             std::string cur = m_speedInput->getString();
             if (cur.empty()) {
                 syncInputText();
@@ -416,6 +433,12 @@ public:
     void onShow() {
         syncInputText();
         refreshUI();
+    }
+
+    void onHide() {
+        if (m_speedInput) {
+            m_speedInput->onClickTrackNode(false);
+        }
     }
 
     void textChanged(CCTextInputNode* input) override {
@@ -433,7 +456,20 @@ public:
     }
 
     bool ccTouchBegan(CCTouch* touch, CCEvent* event) override {
-        // Поглощаем клики, пока меню открыто, чтобы игра под ним не реагировала
-        return this->isVisible();
+        if (!this->isVisible()) return false;
+
+        // Передаём фокус полю ввода скорости при клике по нему
+        if (m_currentTab == Tab::Speedhack && m_speedInput && m_inputHitBox) {
+            CCPoint local = m_inputHitBox->convertToNodeSpace(touch->getLocation());
+            CCSize sz = m_inputHitBox->getContentSize();
+            CCRect rect(0.f, 0.f, sz.width, sz.height);
+            if (rect.containsPoint(local)) {
+                m_speedInput->onClickTrackNode(true);
+            } else {
+                m_speedInput->onClickTrackNode(false);
+            }
+        }
+
+        return true;
     }
 };
