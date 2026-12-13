@@ -36,75 +36,71 @@ class $modify(FermRotateFixPlayer, PlayerObject) {
             return;
         }
 
-        // В редакторе/превью без PlayLayer не вмешиваемся
         if (!PlayLayer::get()) {
             m_fields->initialized = false;
             return;
         }
 
-        auto& f = *m_fields;
         CCPoint pos = this->getPosition();
 
-        if (!f.initialized) {
-            f.prevPos = pos;
-            f.visualRot = this->getRotation();
-            f.initialized = true;
+        if (!m_fields->initialized) {
+            m_fields->prevPos = pos;
+            m_fields->visualRot = this->getRotation();
+            m_fields->initialized = true;
             return;
         }
 
-        float dx = pos.x - f.prevPos.x;
-        float dy = pos.y - f.prevPos.y;
-        f.prevPos = pos;
+        float dx = pos.x - m_fields->prevPos.x;
+        float dy = pos.y - m_fields->prevPos.y;
+        m_fields->prevPos = pos;
 
-        // Если игрок телепортировался (рестарт/портал), сбрасываем сглаживание
         if (std::abs(dx) > 60.f || std::abs(dy) > 60.f) {
-            f.visualRot = this->getRotation();
+            m_fields->visualRot = this->getRotation();
             return;
         }
 
-        // В GD dt внутри updateRotation часто приходит в тиках 60Hz (dt / 60 = секунды)
         float realDt = std::clamp(dt / 60.0f, 0.0001f, 0.1f);
 
-        // 1. Волна (Wave) — точный угол по вектору движения
+        // 1. Волна (Wave)
         if (m_isDart) {
             if (std::abs(dx) > 0.0001f || std::abs(dy) > 0.0001f) {
                 float angle = -std::atan2(dy, dx) * kRadToDeg;
-                f.visualRot = angle;
+                m_fields->visualRot = angle;
                 this->setRotation(angle);
             }
             return;
         }
 
-        // 2. Кораблик (Ship) — TPS-независимое плавное выравнивание по траектории
+        // 2. Кораблик (Ship)
         if (m_isShip) {
             if (std::abs(dx) > 0.0001f || std::abs(dy) > 0.0001f) {
                 float targetAngle = -std::atan2(dy, dx) * kRadToDeg;
-                f.visualRot = dampAngle(f.visualRot, targetAngle, 18.0f, realDt);
-                this->setRotation(f.visualRot);
+                m_fields->visualRot = dampAngle(m_fields->visualRot, targetAngle, 18.0f, realDt);
+                this->setRotation(m_fields->visualRot);
             }
             return;
         }
 
-        // 3. Шарик (Ball) — плавное вращение строго от пройденной дистанции/времени
+        // 3. Шарик (Ball)
         if (m_isBall) {
             float dir = m_isUpsideDown ? -1.0f : 1.0f;
             float dist = std::abs(dx) > 0.0001f ? std::abs(dx) : (311.0f * realDt);
-            f.visualRot += dir * (dist / 15.0f) * kRadToDeg;
-            this->setRotation(f.visualRot);
+            m_fields->visualRot += dir * (dist / 15.0f) * kRadToDeg;
+            this->setRotation(m_fields->visualRot);
             return;
         }
 
-        // 4. Кубик (Cube) — стабильная скорость вращения в воздухе и плавный снап к 90° на земле
+        // 4. Кубик (Cube)
         bool isCube = !m_isBird && !m_isRobot && !m_isSpider && !m_isSwing;
         if (isCube) {
             if (m_isOnGround) {
-                float snapped = std::round(f.visualRot / 90.0f) * 90.0f;
-                f.visualRot = dampAngle(f.visualRot, snapped, 22.0f, realDt);
+                float snapped = std::round(m_fields->visualRot / 90.0f) * 90.0f;
+                m_fields->visualRot = dampAngle(m_fields->visualRot, snapped, 22.0f, realDt);
             } else {
                 float dir = m_isUpsideDown ? -1.0f : 1.0f;
-                f.visualRot += dir * 415.0f * realDt;
+                m_fields->visualRot += dir * 415.0f * realDt;
             }
-            this->setRotation(f.visualRot);
+            this->setRotation(m_fields->visualRot);
         }
     }
 };
