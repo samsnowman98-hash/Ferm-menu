@@ -15,7 +15,6 @@ namespace {
         return angle;
     }
 
-    // TPS-независимое сглаживание (одинаковая плавность на любом TPS, как на 240 TPS)
     float dampAngle(float current, float target, float smoothness, float dt) {
         float diff = normalizeAngle(target - current);
         float factor = 1.0f - std::exp(-smoothness * std::max(dt, 0.0f));
@@ -26,7 +25,6 @@ namespace {
         if (dx >= 0.0f) {
             return -std::atan2(dy, dx) * kRadToDeg;
         }
-        // При движении влево (reverse trigger) спрайт отзеркален по X
         return std::atan2(dy, -dx) * kRadToDeg;
     }
 }
@@ -40,7 +38,6 @@ class $modify(FermRotateFixPlayer, PlayerObject) {
     };
 
     void updateRotation(float dt) {
-        // Сначала даём GD выполнить родной расчёт поворота
         PlayerObject::updateRotation(dt);
 
         if (!ModState::get().rotateFixEnabled || !PlayLayer::get()) {
@@ -63,14 +60,12 @@ class $modify(FermRotateFixPlayer, PlayerObject) {
         float dy = pos.y - m_fields->prevPos.y;
         m_fields->prevPos = pos;
 
-        // Рестарт уровня или телепорт-портал — сбрасываем без резкого прокрута
         if (std::abs(dx) > 60.f || std::abs(dy) > 60.f) {
             m_fields->visualRot = nativeRot;
             m_fields->targetRot = nativeRot;
             return;
         }
 
-        // Переводим 60Hz-тики GD в реальные секунды
         float realDt = std::clamp(dt / 60.0f, 0.0001f, 0.05f);
         bool hasMovement = (std::abs(dx) > 0.0001f || std::abs(dy) > 0.0001f);
 
@@ -84,24 +79,25 @@ class $modify(FermRotateFixPlayer, PlayerObject) {
             return;
         }
 
-        // 2. Кораблик (Ship) — мягкий родной наклон по траектории как на 240 TPS
+        // 2. Кораблик (Ship) — более плавный поворот и меньший максимальный угол
         if (m_isShip) {
             if (hasMovement) {
-                m_fields->targetRot = std::clamp(velocityToAngle(dx, dy), -65.0f, 65.0f);
+                float rawAngle = velocityToAngle(dx, dy * 0.72f);
+                m_fields->targetRot = std::clamp(rawAngle, -42.0f, 42.0f);
             }
-            m_fields->visualRot = dampAngle(m_fields->visualRot, m_fields->targetRot, 20.0f, realDt);
+            m_fields->visualRot = dampAngle(m_fields->visualRot, m_fields->targetRot, 12.0f, realDt);
             this->setRotation(m_fields->visualRot);
             return;
         }
 
-        // 3. Шарик (Ball) — родное вращение GD без сбоев при переходах
+        // 3. Шарик (Ball) — родное вращение GD
         if (m_isBall) {
             m_fields->visualRot = nativeRot;
             m_fields->targetRot = nativeRot;
             return;
         }
 
-        // 4. Кубик (Cube) — родное вращение в воздухе + плавное выравнивание на земле как на 240 TPS
+        // 4. Кубик (Cube) — родное вращение в воздухе + плавное выравнивание на земле
         bool isCube = !m_isBird && !m_isRobot && !m_isSpider && !m_isSwing;
         if (isCube) {
             if (m_isOnGround) {
@@ -115,7 +111,6 @@ class $modify(FermRotateFixPlayer, PlayerObject) {
             return;
         }
 
-        // Остальные режимы (UFO, Robot, Spider, Swing) — не мешаем родной анимации
         m_fields->visualRot = nativeRot;
         m_fields->targetRot = nativeRot;
     }
