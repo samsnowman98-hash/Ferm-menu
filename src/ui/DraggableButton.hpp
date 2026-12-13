@@ -36,16 +36,15 @@ protected:
         this->setAnchorPoint({0.5f, 0.5f});
         this->setContentSize(size);
         this->setTouchMode(kCCTouchesOneByOne);
+        this->setTouchPriority(-512);
         this->setTouchEnabled(true);
 
-        // Внешняя рамка
         m_border = CCLayerColor::create(ccc4(150, 158, 172, 235), size.width, size.height);
         m_border->ignoreAnchorPointForPosition(false);
         m_border->setAnchorPoint({0.5f, 0.5f});
         m_border->setPosition(size / 2);
         this->addChild(m_border);
 
-        // Внутренний бело-серый градиент
         m_bg = CCLayerGradient::create(
             ccc4(248, 250, 252, 240),
             ccc4(204, 210, 220, 240),
@@ -95,6 +94,10 @@ public:
         }
         CC_SAFE_DELETE(ret);
         return nullptr;
+    }
+
+    void registerWithTouchDispatcher() override {
+        CCDirector::sharedDirector()->getTouchDispatcher()->addTargetedDelegate(this, -512, true);
     }
 
     void setVisualActive(bool active) {
