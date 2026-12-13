@@ -87,3 +87,30 @@ public:
     }
 
     void syncVisuals() {
+        auto& st = ModState::get();
+        if (m_shBtn) {
+            m_shBtn->setVisualActive(st.speedhackEnabled);
+            m_shBtn->setVisible(st.showSpeedhackButton && !m_menuOpen);
+        }
+        if (m_menuOverlay) {
+            m_menuOverlay->refreshUI();
+        }
+    }
+
+    void update(float dt) override {
+        auto* scene = CCDirector::sharedDirector()->getRunningScene();
+        bool inTransition = typeinfo_cast<CCTransitionScene*>(scene) != nullptr;
+
+        auto* pl = PlayLayer::get();
+        bool levelPlaying = (pl != nullptr) && !pl->m_isPaused && !pl->m_hasCompletedLevel && !inTransition;
+
+        // Кнопка меню скрывается только во время игры; на паузе, в меню и при переходах видна
+        if (m_menuBtn) {
+            m_menuBtn->setVisible(!levelPlaying && !m_menuOpen);
+        }
+
+        if (m_shBtn) {
+            m_shBtn->setVisible(ModState::get().showSpeedhackButton && !m_menuOpen);
+        }
+    }
+};
